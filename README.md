@@ -1,121 +1,190 @@
 # CustomFanatecWheelEmulator
-Custom Arduino-based emulator for Fanatec steering wheels, enabling full compatibility for DIY wheels and FFB. It handles Hall sensors, buttons, and encoders, replicates Fanatec protocols.
 
-⚠️ **WARNING**: Only the code in the `test/` folder has been tested and verified working. Code in other folders is under development.
+Custom Arduino-based emulator for Fanatec steering wheels, intended as a base for DIY sim-racing wheels with Hall sensors, buttons, paddle shifters, analog clutches and future display support.
 
-## Hardware Components
+The integrated firmware emulates a ClubSport Porsche 918 RSR-style packet over SPI and keeps the current Fanatec/SPI logic in `code/final/final.ino`.
+
+## Current project status
+
+⚠️ **Important:** this repository is still a prototype.
+
+- `code/test/` is the safest and most verified part of the repository. These sketches are focused hardware tests for Hall sensors and the 2x2 button matrix.
+- `code/final/final.ino` is the integrated prototype firmware. It combines Fanatec/SPI communication, CRC8, button matrix scanning, Hall paddle input, Hall clutch reads and optional display/debug helpers.
+- The analog clutches on A2/A3 are currently read and printed as 0-100% values, but they are **not yet mapped into the Fanatec protocol packet**.
+- Nextion/TJC display support is **not implemented yet**.
+- TM1637 support exists as optional code, but it is disabled by default because `HAS_TM1637_DISPLAY` is commented out.
+- This cleanup adds build/documentation support only; it does not change firmware behavior, pins, thresholds, input mapping or `returnData` contents.
+
+## Repository structure
+
+```text
+CustomFanatecWheelEmulator/
+├── code/
+│   ├── final/
+│   │   └── final.ino              # Integrated prototype firmware
+│   └── test/
+│       ├── hall_sensor_0_1.ino    # Hall sensor threshold test, 0/1 output
+│       ├── hall_sensor_0_100.ino  # Hall sensor calibration test, 0-100% output
+│       └── matrix_button.ino      # 2x2 button matrix test
+├── docs/
+│   ├── BUILD_GUIDE.md             # Italian build guide
+│   └── PROJECT_AUDIT.md           # Italian project audit
+├── pictures/                      # Hardware/reference photos
+├── platformio.ini                 # PlatformIO build configuration
+└── README.md
+```
+
+## Hardware components
 
 ### Microcontroller
-- **Arduino Nano** (ATmega328P)
-  - SPI communication with Fanatec wheelbase
-  - 250000 baud for Serial Monitor
 
-### Power Supply
-- **DC-DC Boost Converter** (3.3V to 5V)
-  - Converts Fanatec wheelbase 3.3V power to Arduino 5V
-  - Required for proper Arduino operation
+- **Arduino Nano** with ATmega328P.
+- SPI communication with the Fanatec wheelbase.
+- Serial Monitor speed in the integrated firmware: **250000 baud**.
 
-### Quick Release System
-- **[Simucube QR2](https://simube.com/products/qr2?variant=42263577821267)** - Quick release adapter
-- **[Male 12-Pin Adapter Cable](https://simube.com/products/male-12-pin-part-for-fanatec-wheels)** - For Fanatec wheel connection
+### Power supply
 
-### Connectors
-- **JST-SM Connectors** 
-  - Easy plug-in/detach system for:
-    - Paddle shifters
-    - Clutch paddles
-    - Button matrix
-  - Allows modular component connection to Arduino
+- **DC-DC boost converter** from 3.3V to 5V.
+- Converts Fanatec wheelbase 3.3V power to Arduino 5V.
 
-### Shifters/clutch Cube Controls
- ## change the chip because i wasnt able to read them
- ## so i desolder them and replaced with easy 49E Analogic Hall sensor
- https://www.cubecontrols.com/product/shifter-upgrade/
- https://www.cubecontrols.com/product/universal-clutches/
+### Quick release / connector concept
 
-- **4x Analogic Hall Sensor ** (shifter/clutch)
-  shifter
-  - Pin A0: Left paddle
-  - Pin A1: Right paddle
-  - Activation threshold: 512 (configurable)
-  - Range: 0-1
+- Simucube/Fanatec-style QR and a male 12-pin Fanatec adapter cable are referenced by the original project notes.
+- JST-SM connectors are useful for detachable paddle, clutch and button-matrix wiring.
 
-  clutch
-  - Pin A2: Left clutch
-  - Pin A3: Right clutch
-  - Range: 0-100
-  
-### Button Matrix
-- **2x2 Matrix** (4 buttons total)
-  - Rows: Pin D5, D6
-  - Columns: Pin D7, D8
-  - Configuration with internal pull-up
+### Shifters and clutches
 
-### SPI Connection
-- **CS (Chip Select)**: Pin D2 and D10 (connected together)
-- **MOSI**: Pin D11
-- **MISO**: Pin D12
-- **SCK**: Pin D13
+The project notes mention Cube Controls shifter/clutch parts modified with 49E analog Hall sensors.
 
-### Display (Optional)
-- **TM1637 4-digit 7-segment**
-  - CLK: Pin D0
-  - DIO: Pin D1
-  - Brightness: 0-7 (configurable)
+- Shifter/paddle Hall sensors:
+  - A0: left paddle.
+  - A1: right paddle.
+  - Activation threshold: `512`.
+  - Firmware output: 0/1 state.
+- Clutch Hall sensors:
+  - A2: left clutch.
+  - A3: right clutch.
+  - Firmware readout: 0-100% debug value.
+  - Current limitation: values are not yet sent in the Fanatec protocol packet.
 
-## Based On
+### Button matrix
+
+- 2x2 matrix, 4 buttons total.
+- Rows: D5, D6.
+- Columns: D7, D8.
+- Uses internal pull-up on columns.
+
+### SPI connection
+
+- CS / Chip Select: D2 and D10 connected together.
+- MOSI: D11.
+- MISO: D12.
+- SCK: D13.
+
+### Display status
+
+- TM1637 4-digit 7-segment display is optional and disabled by default.
+- If enabled in firmware:
+  - CLK: D0.
+  - DIO: D1.
+  - Brightness: configurable in the sketch.
+- D0/D1 are also the Arduino hardware serial pins, so using TM1637 there can interfere with upload/debug workflows.
+- Nextion/TJC is planned as a possible future feature but is not present in the code today.
+
+## Based on
 
 This project is based on the work of:
-- **[Fanatec-Wheel-Barebone-Emulator] (https://github.com/StuyoP/Fanatec-Wheel-Barebone-Emulator )** by StuyoP
-  - Fanatec SPI protocol implementation
-  - CRC8 packet validation
-  - ClubSport wheel support
+
+- [Fanatec-Wheel-Barebone-Emulator](https://github.com/StuyoP/Fanatec-Wheel-Barebone-Emulator) by StuyoP
+  - Fanatec SPI protocol implementation.
+  - CRC8 packet validation.
+  - ClubSport wheel support.
 
 Special thanks to the original developers for reverse engineering the Fanatec protocol.
 
-## Project Structure
-
-```
-CustomFanatecWheelEmulator/
-├── test/           # Tested and working code ✓
-├── arduino/        # Arduino development sketches
-├── codice_completo/# Complete code (in development)
-├── code/           # Previous versions
-└── pictures/       # Schematics and project photos
-```
-
 ## Features
 
-- ✅ **ClubSport Porsche 918 RSR** protocol emulation
-- ✅ Support for **2 shifters** with Hall sensors
-- ✅ Support for **2 analog clutches** (0-100%)
-- ✅ **2x2 button matrix** (expandable)
-- ✅ SPI communication with CRC8
-- ✅ Optional alphanumeric display
-- ✅ Debug via Serial Monitor
+- ClubSport Porsche 918 RSR-style protocol emulation.
+- SPI communication with CRC8.
+- 2 Hall-sensor paddle inputs.
+- 2 analog Hall clutch reads for debug/calibration.
+- 2x2 button matrix.
+- Optional TM1637 display code, disabled by default.
+- Serial Monitor debug helpers.
 
-## Installation
+## Build with Arduino IDE
 
-1. Clone the repository
-2. Open the file in the `test/` folder with Arduino IDE
-3. Select board: **Arduino Nano/Uno**
-4. Select correct serial port
-5. Upload the code to Arduino
+### Integrated prototype firmware
 
-## Configuration
+1. Install the Arduino IDE.
+2. Open `code/final/final.ino`.
+3. Select board: **Arduino Nano**.
+4. Select processor/bootloader matching your board. Many Nano clones require **ATmega328P (Old Bootloader)**.
+5. Select the correct serial port.
+6. Keep `HAS_TM1637_DISPLAY` commented out unless you have installed a compatible `TM1637Display` library and wired the display.
+7. Click **Verify** to compile, then **Upload** when connected to the board.
 
-### Modify Hall Sensor threshold
+### Hardware test sketches
+
+Open one sketch from `code/test/` in the Arduino IDE and upload it independently:
+
+- `code/test/hall_sensor_0_1.ino` for threshold/on-off Hall testing.
+- `code/test/hall_sensor_0_100.ino` for analog Hall calibration.
+- `code/test/matrix_button.ino` for 2x2 button matrix testing.
+
+The test sketches use **115200 baud** for Serial Monitor.
+
+## Build with PlatformIO
+
+A basic `platformio.ini` is included for the integrated firmware.
+
+```bash
+pio run
+```
+
+or, equivalently:
+
+```bash
+platformio run
+```
+
+The PlatformIO configuration uses:
+
+- platform: `atmelavr`.
+- board: `nanoatmega328`.
+- framework: `arduino`.
+- source directory: `code/final`.
+- monitor speed: `250000`.
+
+Upload with:
+
+```bash
+pio run --target upload
+```
+
+Open Serial Monitor with:
+
+```bash
+pio device monitor --baud 250000
+```
+
+## Configuration notes
+
+### Hall sensor threshold
+
 ```cpp
 #define HALL_THRESHOLD 512  // Modify this value (0-1023)
 ```
 
-### Modify button matrix pins
+### Button matrix pins
+
 ```cpp
 uint8_t rowPins[MATRIX_ROWS] = {5, 6};
 uint8_t colPins[MATRIX_COLS] = {7, 8};
 ```
 
 ### Button to Fanatec bit mapping
+
 ```cpp
 uint8_t buttonBits[MATRIX_ROWS][MATRIX_COLS] = {
   {1, 2},   // Row 1
@@ -123,27 +192,30 @@ uint8_t buttonBits[MATRIX_ROWS][MATRIX_COLS] = {
 };
 ```
 
-## Debug
+## Debug commands
 
-Available commands via Serial Monitor (250000 baud):
-- `i` - Print MOSI buffer (incoming data)
-- `o` - Print MISO buffer (outgoing data)
-- `d` - Show alphanumeric display
-- `A-J` - Select button byte
-- `1-8` - Toggle bit in selected byte
+Available commands via Serial Monitor at **250000 baud** in `code/final/final.ino`:
 
-## Future Updates
+- `i` - Print MOSI buffer, incoming data.
+- `o` - Print MISO buffer, outgoing data.
+- `d` - Show alphanumeric display data.
+- `A-J` - Select button byte.
+- `1-8` - Toggle bit in selected byte.
 
-- 🔄 Test the complete system with all components integrated
-- 🔄 Design and create a custom PCB for cleaner assembly
-- 🔄 Improve cable management and reduce wiring complexity
-- 🔄 Add more button matrix configurations
+## Documentation
+
+- `docs/PROJECT_AUDIT.md` contains the initial Italian project audit.
+- `docs/BUILD_GUIDE.md` contains Italian build notes for Arduino IDE and PlatformIO.
+
+## Future updates
+
+- Test the complete integrated firmware with all components connected.
+- Add a reproducible hardware validation checklist.
+- Improve input calibration, debounce and Hall hysteresis in small, tested steps.
+- Investigate how to map analog clutches into the Fanatec protocol, if supported by the emulated profile.
+- Add Nextion/TJC support only after the current firmware baseline is stable.
+- Design a custom PCB after the pinout is validated.
 
 ## License
 
-This project is released under open source license. See the original repository for details.
-
-
-
-
-
+This project is released under an open source license. See the original repository for details.
