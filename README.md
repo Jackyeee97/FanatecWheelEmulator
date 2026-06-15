@@ -46,10 +46,11 @@ CustomFanatecWheelEmulator/
 
 - **DC-DC boost converter** from 3.3V to 5V.
 - Converts Fanatec wheelbase 3.3V power to Arduino 5V.
+- Before adding external displays such as Nextion/TJC, verify the available current budget and power stability under load.
 
 ### Quick release / connector concept
 
-- Simucube/Fanatec-style QR and a male 12-pin Fanatec adapter cable are referenced by the original project notes.
+- The original project notes reference QR and adapter hardware, including Simucube/Fanatec-related parts, but mechanical/electrical compatibility must be verified before relying on any specific combination.
 - JST-SM connectors are useful for detachable paddle, clutch and button-matrix wiring.
 
 ### Shifters and clutches
@@ -90,6 +91,7 @@ The project notes mention Cube Controls shifter/clutch parts modified with 49E a
   - Brightness: configurable in the sketch.
 - D0/D1 are also the Arduino hardware serial pins, so using TM1637 there can interfere with upload/debug workflows.
 - Nextion/TJC is planned as a possible future feature but is not present in the code today.
+- A future Nextion/TJC integration should avoid D0/D1 on Arduino Nano if you want to keep hardware Serial available for debug and upload workflows.
 
 ## Based on
 
@@ -218,4 +220,4 @@ Available commands via Serial Monitor at **250000 baud** in `code/final/final.in
 
 ## License
 
-This project is released under an open source license. See the original repository for details.
+No clear `LICENSE` file is currently present in this repository. Before reuse, redistribution, or commercial use, verify the licensing terms in the original upstream repository and any referenced third-party projects.
